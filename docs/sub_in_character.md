@@ -50,13 +50,15 @@ pause menu's UI container (0x13) is freed, because the allocator is a stack.
 
 Swap Positions sets its portraits only when it opens, so the code redraws the
 changed player on the screen's own records: face, class, hands, star and good
-chemistry notes. The batter's portrait is a record of our own (element `0x83`,
-frame = character id), built with `Include/Rio/MenuScene.h`.
+chemistry notes. The batter's portrait is a scene of
+our own, built with `Include/Rio/MenuScene.h`: the circle (`0x1E` + port) and
+face (`0x1B`) of the swap screen, and the HUD's bat (`0x2B` in container 2, which
+stays loaded during a pause).
 
 ## Not handled
 
-- Duplicates have the game's stock chemistry with each other. `Duplicates &
-  Variants Have Chemistry` changes that.
+- Duplicates have no chemistry with each other, as in the stock game. `Duplicates
+  & Variants Have Chemistry` works with subs: they take the edited table's values.
 - The slot keeps its batting and pitching totals, so the sub inherits them.
 - The team keeps its captain (logo, captain slot, star costs), even if the
   captain is the one replaced.

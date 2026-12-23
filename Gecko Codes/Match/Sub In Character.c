@@ -91,15 +91,24 @@
 #define REC_LIST_STAR             0x87
 #define REC_LIST_HANDS            0x99
 #define REC_LIST_CLASS            0xAB
-#define FACE_ELEMENT              0x83      // frame = character ID
+#define FACE_ELEMENT              0x83      // its texture n is character n
 #define FACE_PART                 1
 #define STAR_LIT_FRAME            15
 
-// The batter's portrait in the pause menu
+// The batter in the pause menu: the face in a circle, as on Swap Positions, and the HUD's bat
 #define SHARED_UI_CONTAINER       1
+#define HUD_CONTAINER             2
+#define CIRCLE_ELEMENT            0x1E      // + controller port, for its colour
+#define CIRCLED_FACE_ELEMENT      0x1B
+#define BAT_ELEMENT               0x2B
 #define ICON_LAYER                2
-#define ICON_X                    MS_F32_POS(92)
-#define ICON_Y                    MS_F32_POS(142)
+#define FACE_X                    MS_F32_POS(108)
+#define FACE_Y                    MS_F32_POS(160)
+#define BAT_X                     MS_F32_POS(50)
+#define BAT_Y                     MS_F32_POS(147)
+#define FACE_HIGHLIGHTED          10        // animation frames
+#define BAT_APPEARED              3
+enum { ICON_CIRCLE, ICON_FACE, ICON_BAT };
 
 enum { SUB_NONE, SUB_CHOSEN, SUB_VOICES, SUB_VOICE_LOADING, SUB_OFFENCE, SUB_BATTER, SUB_DONE };
 
@@ -275,13 +284,18 @@ static inline void drawBatterIcon(volatile Subs* subs, const u8* records, int sl
         subs->iconShown = 0;
         return;
     }
+    int team = pauseControl.port;
     if (!subs->iconShown) {
         MS_BuildScene(scene, records);
-        MS_POSX(MS_Record(scene, 0)) = ICON_X;
-        MS_POSY(MS_Record(scene, 0)) = ICON_Y;
+        for (int i = ICON_CIRCLE; i <= ICON_BAT; i++) {
+            MS_POSX(MS_Record(scene, i)) = i == ICON_BAT ? BAT_X : FACE_X;
+            MS_POSY(MS_Record(scene, i)) = i == ICON_BAT ? BAT_Y : FACE_Y;
+            MS_FRAME(MS_Record(scene, i)) = MS_FRAME_OF(i == ICON_BAT ? BAT_APPEARED : FACE_HIGHLIGHTED);
+        }
+        MS_ELEM(MS_Record(scene, ICON_CIRCLE)) = CIRCLE_ELEMENT + g_GameLogic.teams[team];
         subs->iconShown = 1;
     }
-    MS_FRAME(MS_Record(scene, 0)) = MS_FRAME_OF(inMemRoster[pauseControl.port][slot].stats.CharID);
+    setPartTexture(scene, ICON_FACE, FACE_PART, FACE_ELEMENT, inMemRoster[team][slot].stats.CharID);
 }
 
 static inline int voiceIsLoaded(int group)
@@ -389,7 +403,9 @@ CGECKO(SubInCharacter, .address = 0x8069F6DC, .state = MSSB_GAME, .instruction =
 void SubInCharacter(void)
 {
     static const u8 iconRecords[] = {
-        MS_DESC(FACE_ELEMENT, 0, ICON_LAYER, MS_NO_PARENT, SHARED_UI_CONTAINER, 0),
+        MS_DESC(CIRCLE_ELEMENT, 0, ICON_LAYER, MS_NO_PARENT, SHARED_UI_CONTAINER, 0),
+        MS_DESC(CIRCLED_FACE_ELEMENT, 0, ICON_LAYER, MS_NO_PARENT, SHARED_UI_CONTAINER, 0),
+        MS_DESC(BAT_ELEMENT, 0, ICON_LAYER, MS_NO_PARENT, HUD_CONTAINER, 0),
         MS_DESC_END
     };
     volatile Subs* subs = &pendingSubs;
