@@ -91,7 +91,8 @@
     "0x802EC30C" : "(16 bytes, through 0x802EC31B) -- Options Menu: s_list (ScreenList struct)",
     // 0x802EC32C-0x802EC4EF was the Options Menu's ScreenText buffer and g_frame
     // (both moved to 0x802EB050/0x802EB410 when the notes panel needed more slots).
-    // The Online Menu now takes its head; 0x802EC390-0x802EC4EF is FREE.
+    // The Online Menu now takes its head and Sub In Character its tail; 0x802EC390-0x802EC4DF is FREE.
+    "0x802EC4E0" : "(8 bytes) -- Sub In Character: the sub chosen in the pause menu (load step, team, roster slot, character, saved task state)",
     "0x802EC32C" : "(4 bytes) -- Online Menu: g_onlMagic, one-shot init sentinel for the block below",
     "0x802EC330" : "(4 bytes) -- Online Menu: g_onlValid, the four record copies below exist",
     "0x802EC334" : "(4 bytes) -- Online Menu: g_onlItem, the main-menu draw node the copies belong to",
