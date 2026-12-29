@@ -25,7 +25,7 @@ Challenge scout flags, hidden in every other mode. They move to the team's panel
 (record `team`, anchor `1 - team`), so they slide and fade with it, and are freed
 with the scene.
 
-Captain Placement borrows the scout-flag rows `0x164`-`0x16B`, so the two don't
+Captain Crown borrows the scout-flag rows `0x164`-`0x16B`, so the two don't
 overlap. It empties those rows' child lists, which is safe in either order because
 the stars have left them.
 
@@ -37,5 +37,5 @@ records and doesn't load the container.
 ## Hook
 
 `0x800601A4`, in `teamManagementGraphics_steadyState` after its prologue. Captain
-Placement hooks the function's entry and Captain Swap on Batting Order `0x800601AC`,
+Crown hooks the function's entry and Captain Swap on Batting Order `0x800601AC`,
 so all three can be on together.
