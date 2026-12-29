@@ -74,7 +74,7 @@ the instruction they overwrite (no `.instruction`).
 
 Instant Randoms `#include`s `Menu/Duplicate Characters.c` (its draft-screen
 patches are inert because the boot never visits the draft; the chemistry
-writer is what matters) and `Rio Built-in/Game ID.c` (temporary, until the Rio
+writer and making the first copy of the captain the captain are what matter) and `Rio Built-in/Game ID.c` (temporary, until the Rio
 client ships the REL-link Game ID code: the client's built-in version only
 rolls an id on the menu's Start Game button, which this boot never presses).
 

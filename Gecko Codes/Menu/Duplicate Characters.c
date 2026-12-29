@@ -3,9 +3,10 @@
 ###########################################################*/
 // Author: LittleCoaks
 // Converted from the community gecko code "All Duplicate Characters".
-// The taken table, patch sites and the captain re-mark bug: docs/duplicate_characters.md
+// The taken table, patch sites, the captain re-mark bug and which copy is captain: docs/duplicate_characters.md
 #include "Include/game/UnknownHomes_Game.h"
 #include "Include/static/UnknownHomes_Static.h"
+#include "Include/game/replay/replay_inputs.h"
 #include "Include/menus/yd_step.h"
 #include "Include/Symbols/dol.h"
 #include "Include/Rio/PatchTable.h"
@@ -45,7 +46,9 @@ static const RioPatch PATCHES[] = {
 
 CGECKO(DuplicateCharacters, .state = MSSB_MENU,
        .notes = "Allows you to draft any character as many times as you want.\n"
-                "Duplicates and colour variants have max chemistry.");
+                "Duplicates and colour variants have max chemistry.\n"
+                "The first copy of your captain in the batting order is the captain. Move\n"
+                "that copy and the captaincy moves with it.");
 void DuplicateCharacters()
 {
     // a pack may define CGECKO_ACTIVE to a runtime condition before including this file
@@ -116,4 +119,93 @@ void DuplicatesHaveChemistry(void)
         for (const s8* a = kVariantGroups[g]; *a != END; a++)
             for (const s8* b = kVariantGroups[g]; *b != END; b++)
                 CHEM(*a, *b) = MAX_CHEMISTRY;
+}
+
+/* =========================================================================
+   Which copy of the captain is the captain
+   (Author: Nuche17)
+   ========================================================================= */
+// roster slot of the character picked up on the team-management screen
+#define PickedUpSlot(team)   VAR_ADDRESS(u8, 0x803CBCCC + (team))
+#define CaptainSlot(team)    Static_Stats_Tables.capLocationInOrder[team]
+
+static inline bool IsCaptainCharacter(int team, int slot)
+{
+    return inMemRoster[team][slot].stats.CharID == Static_Stats_Tables.captainSelectedID[team];
+}
+
+// Keep the slot if it still holds the captain's character, else use the first
+// copy. False, with the slot untouched, if the team has no copy at all.
+static bool ResolveCaptainSlot(int team)
+{
+    if (CaptainSlot(team) < PLAYERS_PER_TEAM && IsCaptainCharacter(team, CaptainSlot(team)))
+        return true;
+
+    for (int slot = 0; slot < PLAYERS_PER_TEAM; slot++)
+        if (IsCaptainCharacter(team, slot))
+        {
+            CaptainSlot(team) = slot;
+            return true;
+        }
+    return false;
+}
+
+// setCaptainLocInRoster: the stock loop has no break, so the LAST copy always won.
+// The blr returns to the caller, so the stock body never runs.
+CGECKO(DuplicateCaptain, .address = 0x80069854, .instruction = "blr");
+void DuplicateCaptain(void)
+{
+    for (int team = 0; team < TEAMS_PER_GAME; team++)
+    {
+        if (CGECKO_ACTIVE)
+        {
+            ResolveCaptainSlot(team);
+            continue;
+        }
+        for (int slot = 0; slot < PLAYERS_PER_TEAM; slot++)     // the stock loop
+            if (IsCaptainCharacter(team, slot))
+                CaptainSlot(team) = slot;
+    }
+}
+
+// The blr that ends assignBattingOrder: a new lineup, so start from the first copy
+// rather than a slot left over from the last game.
+CGECKO(DuplicateCaptainReset, .address = 0x80066EA8, .instruction = "blr");
+void DuplicateCaptainReset(void)
+{
+    if (!CGECKO_ACTIVE)
+        return;
+    for (int team = 0; team < TEAMS_PER_GAME; team++)
+    {
+        CaptainSlot(team) = PLAYERS_PER_TEAM;
+        if (!ResolveCaptainSlot(team))
+            CaptainSlot(team) = 0;
+    }
+}
+
+// teamManagement_pickOrSwapCharacter(charSelected, team): on the second press the two
+// batting slots trade places, so the captain goes with whichever of them they were in.
+CGECKO(DuplicateCaptainSwap, .address = 0x800471F4, .instruction = "stwu r1, -0x190(r1)");
+void DuplicateCaptainSwap(void)
+{
+    READ_GAME_REG(u32, charSelected, 3);
+    u32 team = *(volatile u32*)(_sp + 0x8 + ((4 - 3) << 2));
+
+    team &= 0xFF;
+    if (!CGECKO_ACTIVE || (charSelected & 0xFF) == 0 || team >= TEAMS_PER_GAME)
+        return;
+    // the fielding view trades positions only; batting slots stay put
+    if (g_TeamManagement.rosterView[team] != ROSTER_VIEW_BATTING_ORDER)
+        return;
+
+    int from = PickedUpSlot(team);
+    int to   = g_TeamManagement.teamManagement_cursorPos[team] - 1;
+    if (from >= PLAYERS_PER_TEAM || to < 0 || to >= PLAYERS_PER_TEAM)
+        return;
+
+    ResolveCaptainSlot(team);       // another code may have just changed the captain
+    if (CaptainSlot(team) == from)
+        CaptainSlot(team) = to;
+    else if (CaptainSlot(team) == to)
+        CaptainSlot(team) = from;
 }

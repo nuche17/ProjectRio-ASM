@@ -98,6 +98,57 @@ Bones). Written per frame, like the 00-type byte writes it replaced, in every
 rel state because the table is read during the match too. Nothing to undo when
 off: the stock values come back with the next table load from disc.
 
+## Which copy of the captain is the captain
+
+(Author: Nuche17.)
+
+A team can draft several copies of its captain. `setCaptainLocInRoster`
+(`0x80069854`) works out the captain's slot when the batting order screen closes and
+in force-swap boots. Its loop has no `break`, so in the stock game the LAST copy in
+the batting order is always the captain.
+
+With this code the captain starts as the first copy, and the captaincy moves with that
+copy when the batting order is edited. It draws nothing on screen.
+
+| address              | meaning                                                      |
+| -------------------- | ------------------------------------------------------------ |
+| `0x803530A9 + team`  | `Static_Stats_Tables.capLocationInOrder`, the captain's roster slot (0-8) |
+| `g_GameLogic + 0xF4` | `Team_CaptainRosterLoc[team]`, the match's copy, filled by `initRosterForMatch` |
+
+The code keeps its state in `capLocationInOrder` itself, so it claims no memory.
+
+| hook         | function                             | what it does |
+| ------------ | ------------------------------------ | ------------ |
+| `0x80069854` | `setCaptainLocInRoster` entry        | replaces it: keep the slot if it still holds the captain's character, else take the first copy |
+| `0x80066EA8` | `assignBattingOrder`, final `blr`    | new lineup: start from the first copy |
+| `0x800471F4` | `teamManagement_pickOrSwapCharacter` | on the second press, move the slot with the swap |
+
+`assignBattingOrder` runs only when team management is entered from the draft, so
+going on to stadium select and back keeps the captain; going back to the draft
+resets it.
+
+The swap hook runs before the swap. The slot picked up first is
+`swapRosterSlot[team]` (`0x803CBCCC + team`) and the other is the cursor less 1.
+Swaps in the fielding view change positions only, so they are ignored. The pause menu
+offers only that kind.
+
+### Changing the captain from another code
+
+The captain is `captainSelectedID[team]` (`0x80353080 + 4 * team`, the character)
+plus `capLocationInOrder[team]` (the copy). To hand the captaincy to another player,
+write both in the same frame:
+
+- **Character only:** the captaincy goes to that character's first copy.
+- **Slot only:** works for another copy of the same captain. For a different
+  character it is undone when the captain is next worked out, because the slot no
+  longer matches.
+
+`stats.Captain` in the roster is a fixed property that is only ever copied with the
+character. It does not say who the captain is.
+
+Boot To Match writes `capLocationInOrder` itself after its roster is staged, so its
+captain is the one in the HUD file.
+
 ## Dup-load model bind (force-swap boots)
 
 When a roster holds the same character twice, the model-bind loop at
